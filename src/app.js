@@ -23,29 +23,29 @@ import {
 } from './shared/debugFileHandoff.js';
 
 const TEXT = {
-    loading: '正在加载资源...',
-    size: '尺寸',
-    watermark: '检测到的水印',
-    position: '位置',
-    status: '状态',
-    removed: '水印已移除',
-    skipped: '未检测到可移除水印，已保留原图',
-    visibleResidual: '已处理，可能仍有可见残影',
-    possibleContentDamage: '已生成最佳结果，请检查水印区域',
-    mixedQualityWarning: '已生成最佳结果，可能有残影或局部失真',
-    unsupported: '浏览器不支持复制图片',
-    copied: '已复制！',
-    copy: '复制结果',
-    copyFailed: '复制失败',
-    unsupportedFile: '请选择 JPG、PNG、WebP 图片，或 MP4/WebM/MOV 视频。',
-    fileTooLarge: '图片调试入口暂不处理超过 20MB 的图片。视频会进入视频调试页。',
-    skippedLargeImages: '已跳过超过 20MB 的图片。',
-    handoffVideo: '正在进入视频调试流程...',
-    progress: '处理进度',
-    pending: '等待处理',
-    loadingImage: '读取图片...',
-    processing: '正在处理...',
-    processFailed: '处理失败'
+    loading: 'Loading resources... / 正在加载资源...',
+    size: 'Size / 尺寸',
+    watermark: 'Detected watermark / 检测到的水印',
+    position: 'Position / 位置',
+    status: 'Status / 状态',
+    removed: 'Watermark removed / 水印已移除',
+    skipped: 'No removable watermark detected; the original was preserved. / 未检测到可移除水印，已保留原图。',
+    visibleResidual: 'Processed; a visible residual may remain. / 已处理，可能仍有可见残影。',
+    possibleContentDamage: 'Best result created. Please review the watermark area. / 已生成最佳结果，请检查水印区域。',
+    mixedQualityWarning: 'Best result created; residuals or local distortion may remain. / 已生成最佳结果，可能有残影或局部失真。',
+    unsupported: 'Your browser does not support image copying. / 浏览器不支持复制图片。',
+    copied: 'Copied! / 已复制！',
+    copy: 'Copy result / 复制结果',
+    copyFailed: 'Copy failed / 复制失败',
+    unsupportedFile: 'Choose a JPG, PNG, WebP image, or MP4/WebM/MOV video. / 请选择 JPG、PNG、WebP 图片，或 MP4/WebM/MOV 视频。',
+    fileTooLarge: 'Images over 20 MB cannot be processed here. Video opens the video tool. / 图片超过 20 MB 无法在此处理，视频会进入视频工具。',
+    skippedLargeImages: 'Images over 20 MB were skipped. / 已跳过超过 20 MB 的图片。',
+    handoffVideo: 'Opening the video tool... / 正在进入视频工具...',
+    progress: 'Progress / 处理进度',
+    pending: 'Waiting / 等待处理',
+    loadingImage: 'Loading image... / 读取图片...',
+    processing: 'Processing... / 正在处理...',
+    processFailed: 'Processing failed / 处理失败'
 };
 
 let enginePromise = null;
@@ -405,11 +405,11 @@ function createImageCard(item) {
     card.innerHTML = `
         <div class="batch-comparison">
             <div class="batch-pane original">
-                <span class="batch-pane-label">原图</span>
+                <span class="batch-pane-label">Original / 原图</span>
                 <img id="original-${item.id}" class="batch-image" draggable="false" alt="" />
             </div>
             <div class="batch-pane processed">
-                <span class="batch-pane-label">处理后</span>
+                <span class="batch-pane-label">Processed / 处理后</span>
                 <img id="processed-${item.id}" class="batch-image" draggable="false" alt="" />
             </div>
         </div>
@@ -423,7 +423,7 @@ function createImageCard(item) {
                 <span>${TEXT.copy}</span>
             </button>
             <button id="download-${item.id}" class="batch-button secondary" style="display: none;">
-                下载结果
+                Download / 下载结果
             </button>
         </div>
     `;

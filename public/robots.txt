@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /dev-preview.html
+Disallow: /tampermonkey-worker-probe.html
+Disallow: /extension/
+Sitemap: https://geminiwatermarkclear.com/sitemap.xml
