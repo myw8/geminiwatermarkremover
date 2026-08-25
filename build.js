@@ -172,6 +172,16 @@ const copyAssetsPlugin = {
       console.log('📂 Syncing static assets...');
       try {
         cpSync('public', 'dist', { recursive: true });
+        // Cloudflare Pages rejects individual assets larger than 25 MiB. The
+        // JSEP/WebGPU runtime is optional; video processing falls back to the
+        // regular WASM runtime when it is unavailable.
+        for (const optionalLargeAsset of [
+          'onnxruntime/ort-wasm-simd-threaded.jsep.wasm',
+          'onnxruntime/ort-wasm-simd-threaded.jsep.mjs'
+        ]) {
+          const target = join('dist', optionalLargeAsset);
+          if (existsSync(target)) rmSync(target);
+        }
       } catch (err) {
         console.error('❌ Asset copy failed:', err);
       }
