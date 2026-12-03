@@ -2,8 +2,94 @@
   const storageKey = 'clearframe-language';
   const chineseCountries = new Set(['CN', 'HK', 'MO', 'SG', 'TW']);
   const copy = {
-    en: { imageTool: 'Image tool', howItWorks: 'How it works', videoTool: 'Video tool', heroTitle: 'Remove Gemini<br><em>watermarks locally.</em>', heroText: 'Drop in an image or video. ClearFrame processes supported Gemini and Veo watermarks in your browser, so your original files stay on your device.', trustLocal: '✓ Local in-browser processing', trustBatch: '✓ Batch image support', dropTitle: 'Drop a file here, or choose one', dropText: 'Images are processed here. Video opens the dedicated video tool.', chooseFile: 'Choose file', dropNote: 'Image limit 20 MB · Your files never leave this device', result: 'Result', processed: 'Processed', original: 'Original', copyResult: 'Copy result', download: 'Download', chooseAnother: 'Choose another', batchProcessing: 'Batch processing', howTitle: 'As simple as a drop.', step1Title: 'Choose media', step1Text: 'Drop in one image, a batch of images, or a video.', step2Title: 'Process locally', step2Text: 'The engine analyzes watermark structure on your device.', step3Title: 'Save your result', step3Text: 'Compare versions, then copy or download the result.', footerText: 'Built for cleaner frames. Your files stay on your device.', privacy: 'Privacy', openSource: 'Open source', processing: 'Processing your file…' },
-    zh: { imageTool: '图片工具', howItWorks: '使用方式', videoTool: '视频工具', heroTitle: '在本地清理 Gemini<br><em>图片与视频水印。</em>', heroText: '拖入图片或视频即可开始。ClearFrame 在浏览器本地处理支持的 Gemini 与 Veo 水印，原始文件不会上传。', trustLocal: '✓ 浏览器本地处理', trustBatch: '✓ 支持批量图片', dropTitle: '拖入文件，或点击选择', dropText: '图片会在当前页面处理；视频将进入专用处理流程。', chooseFile: '选择文件', dropNote: '最大图片大小 20 MB · 文件不会离开你的设备', result: '处理结果', processed: '处理后', original: '原图', copyResult: '复制结果', download: '下载结果', chooseAnother: '更换文件', batchProcessing: '批量处理', howTitle: '简单得像一次拖拽。', step1Title: '选择素材', step1Text: '拖入一张图片、多张图片或一个视频。', step2Title: '本地分析', step2Text: '引擎仅在你的设备上分析水印结构。', step3Title: '保存结果', step3Text: '对比处理前后，再复制或下载结果。', footerText: '让画面更干净，文件始终留在你的设备上。', privacy: '隐私说明', openSource: '开源项目', processing: '正在处理你的文件…' }
+    en: {
+      howItWorks: 'Guide',
+      imagesNav: 'Images',
+      videosNav: 'Video',
+      compareView: 'Compare',
+      heroTitle: 'Gemini image watermark remover',
+      heroText: 'Remove the star from saved Gemini images and keep their original size.',
+      chooseFile: 'Choose images',
+      trySample: 'Try a sample',
+      dropTitle: 'Drop or paste images here.',
+      dropNote: 'JPG, PNG, WebP · 20 MB per image',
+      localBatch: 'Choose one or several. Your files stay on this device.',
+      sampleCaption: 'Drag the handle to compare the same spot before and after.',
+      sampleCompareLabel: 'Compare the original and processed sample',
+      sampleOriginal: 'With watermark',
+      sampleProcessed: 'After removal',
+      sampleBefore: 'Pale Gemini sparkle on a dark, textured surface',
+      sampleAfter: 'The same textured surface after removing the sparkle',
+      result: 'Image preview',
+      processed: 'Result',
+      original: 'Original',
+      copyResult: 'Copy result',
+      download: 'Download PNG',
+      downloadZip: 'Download ZIP',
+      compareImages: 'Compare original and processed image',
+      chooseAnother: 'Choose new images',
+      batchProcessing: 'Batch processing',
+      howTitle: 'Removing a Gemini watermark',
+      step1Text: 'Open a downloaded Gemini image and check the bottom-right corner in the result. Save it as a PNG, or select several images to download a ZIP.',
+      newImagesTitle: 'Can I turn off the logo for new images?',
+      newImagesText: 'In Gemini, look under Settings → Media watermark. If you can turn it off there, it applies to images you make from that point on.',
+      googleHelp: 'See Google’s watermark settings',
+      watermarkScopeTitle: 'Which watermark does ClearFrame handle?',
+      watermarkScopeText: 'ClearFrame works on supported visible Gemini logos. Some backgrounds may show a faint trace. You can still compare and save your result. Gemini uses a separate, invisible marker called SynthID.',
+      videoGuide: 'Remove a visible Gemini or Veo watermark from a video',
+      privacy: 'Privacy',
+      privacyIntro: 'ClearFrame processes the files you select in your browser. Your images, videos, and results stay on your device.',
+      privacyStorageTitle: 'What the browser keeps',
+      privacyStorage: "Your language preference is saved in this browser. If you open an image in the video tool, or a video in the image tool, the browser holds a local copy until the other tool reads it. You can clear any copy left behind by removing this site's data in your browser settings.",
+      privacyUseTitle: 'What you can process',
+      privacyUse: 'Use files you own or have permission to edit. ClearFrame is designed for supported visible Gemini and Veo watermarks.',
+      openSource: 'Open source',
+      processing: 'Processing your file…'
+    },
+    zh: {
+      howItWorks: '使用指南',
+      imagesNav: '图片',
+      videosNav: '视频',
+      compareView: '对比',
+      heroTitle: 'Gemini 图片去水印',
+      heroText: '去除已下载图片上的 Gemini 星形水印，保留原图尺寸。',
+      chooseFile: '选择图片',
+      trySample: '试用示例',
+      dropTitle: '也可以拖进来，或粘贴图片。',
+      dropNote: 'JPG、PNG、WebP · 每张最大 20 MB',
+      localBatch: '可以一次选多张，图片留在这台设备上。',
+      sampleCaption: '拖动分隔线，看同一处去水印前后的变化。',
+      sampleCompareLabel: '对比示例图去水印前后的效果',
+      sampleOriginal: '带水印',
+      sampleProcessed: '去除后',
+      sampleBefore: '深色纹理上可见浅色的 Gemini 星形水印',
+      sampleAfter: '同一处深色纹理，星形水印已去除',
+      result: '图片预览',
+      processed: '处理后',
+      original: '原图',
+      copyResult: '复制结果',
+      download: '下载 PNG',
+      downloadZip: '下载 ZIP',
+      compareImages: '对比原图和处理后图片',
+      chooseAnother: '换一批图片',
+      batchProcessing: '批量处理',
+      howTitle: '怎么去掉已保存图片上的 Gemini 水印？',
+      step1Text: '选一张从 Gemini 下载的图片，看看处理前后右下角的变化，再保存为 PNG。一次选多张可以打包成 ZIP。',
+      newImagesTitle: '新生成的图片可以关掉水印吗？',
+      newImagesText: '在 Gemini 中打开「设置 → 媒体水印」。如果你的账号提供这个选项，就可以关掉可见水印。该设置适用于之后生成的图片，已下载的图片可以用上面的工具处理。',
+      googleHelp: '查看 Google 官方设置说明',
+      watermarkScopeTitle: 'ClearFrame 能处理哪些水印？',
+      watermarkScopeText: 'ClearFrame 处理支持的 Gemini 可见水印。有些底纹会留下淡淡的痕迹，你可以先对比再保存。Gemini 还有一种看不见的来源标记，叫 SynthID。',
+      videoGuide: '去除 Gemini 或 Veo 视频上的可见水印',
+      privacy: '隐私说明',
+      privacyIntro: 'ClearFrame 在浏览器里处理你选的文件。图片、视频和处理结果都留在你的设备上。',
+      privacyStorageTitle: '浏览器会保留什么',
+      privacyStorage: '语言偏好会保存在当前浏览器。如果你在视频工具里选了图片，或在图片工具里选了视频，浏览器会临时保留一份文件，交给对应工具读取。如果中途关闭了页面，可以在浏览器设置里清除本站数据。',
+      privacyUseTitle: '可以处理哪些文件',
+      privacyUse: '请处理你拥有或有权编辑的文件。ClearFrame 支持部分 Gemini 和 Veo 的可见水印。',
+      openSource: '开源项目',
+      processing: '正在处理你的文件…'
+    }
   };
   function detectLanguage() {
     const saved = localStorage.getItem(storageKey);
@@ -16,7 +102,12 @@
     const strings = copy[language] || copy.en;
     document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
     document.querySelectorAll('[data-i18n]').forEach((element) => { if (strings[element.dataset.i18n]) element.textContent = strings[element.dataset.i18n]; });
-    document.querySelectorAll('[data-i18n-html]').forEach((element) => { if (strings[element.dataset.i18nHtml]) element.innerHTML = strings[element.dataset.i18nHtml]; });
+    for (const attribute of ['alt', 'aria-label']) {
+      document.querySelectorAll(`[data-i18n-${attribute}]`).forEach((element) => {
+        const value = strings[element.getAttribute(`data-i18n-${attribute}`)];
+        if (value) element.setAttribute(attribute, value);
+      });
+    }
     document.querySelectorAll('[data-language-toggle]').forEach((button) => { button.textContent = language === 'zh' ? 'English' : '中文'; button.setAttribute('aria-label', language === 'zh' ? 'Switch to English' : '切换至中文'); });
     document.dispatchEvent(new CustomEvent('clearframe-language-change', { detail: { language, strings } }));
   }

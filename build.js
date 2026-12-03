@@ -267,7 +267,8 @@ async function serveStaticDevDist(rootDir = 'dist', defaultPort = 4173) {
     const targetIsDir = targetExists && statSync(targetPath).isDirectory();
 
     if ((!targetExists || targetIsDir) && isSpaRoute) {
-      targetPath = resolve(join(distRoot, 'index.html'));
+      const htmlPath = `${fsPath}.html`;
+      targetPath = existsSync(htmlPath) ? htmlPath : resolve(join(distRoot, 'index.html'));
     }
 
     if (!existsSync(targetPath)) {

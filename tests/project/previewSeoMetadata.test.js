@@ -6,22 +6,25 @@ async function readText(relativePath) {
     return readFile(new URL(`../../${relativePath}`, import.meta.url), 'utf8');
 }
 
-test('public root page should stay noindex with canonical pointed to the official website', async () => {
+test('ClearFrame home should be indexable at its production domain', async () => {
     const html = await readText('public/index.html');
 
-    assert.match(html, /<meta\s+name="robots"\s+content="[^"]*noindex[^"]*nofollow[^"]*"/i);
-    assert.match(
-        html,
-        /<link\s+rel="canonical"\s+href="https:\/\/geminiwatermarkremover\.io\/"\s*\/?>/i
-    );
+    assert.match(html, /<meta\s+name="robots"\s+content="index\s*,\s*follow\b/i);
+    assert.match(html, /<link\s+rel="canonical"\s+href="https:\/\/geminiwatermarkclear\.com\/"\s*\/?>/i);
+    assert.match(html, /<script\s+src="app\.js"\s+defer><\/script>/i);
+    assert.match(html, /href="\/video-preview"/i);
+    assert.doesNotMatch(html, /href="[^"]*dev-preview\.html"/i);
 });
 
-test('public root page should point users to the official website, userscript, and retained internal preview page', async () => {
-    const html = await readText('public/index.html');
-
-    assert.match(html, /href="https:\/\/geminiwatermarkremover\.io\/"/i);
-    assert.match(html, /href="userscript\/gemini-watermark-remover\.user\.js"/i);
-    assert.match(html, /href="\.\/dev-preview\.html"|href="dev-preview\.html"/i);
+test('video and privacy pages should use the public URLs already served by the host', async () => {
+    const sitemap = await readText('public/sitemap.xml');
+    for (const slug of ['video-preview', 'privacy']) {
+        const html = await readText(`public/${slug}.html`);
+        const publicUrl = `https://geminiwatermarkclear.com/${slug}`;
+        assert.ok(html.includes(`rel="canonical" href="${publicUrl}"`));
+        assert.ok(sitemap.includes(`<loc>${publicUrl}</loc>`));
+        assert.ok(!sitemap.includes(`<loc>${publicUrl}.html</loc>`));
+    }
 });
 
 test('internal dev preview page should retain the browser preview app entry', async () => {

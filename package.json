@@ -15,6 +15,10 @@
     "src/userscript/",
     "dist/video-preview.html",
     "dist/video-app.js",
+    "dist/site.css",
+    "dist/site-language.js",
+    "dist/video-locale.js",
+    "dist/favicon.svg",
     "dist/models/allenk-fdncnn/onnx-manifest.json",
     "dist/models/allenk-fdncnn/model_core_fp32_86x74.onnx",
     "dist/models/allenk-fdncnn/model_core_fp32_104.onnx",
@@ -202,6 +206,7 @@
     ]
   },
   "dependencies": {
+    "fflate": "^0.8.3",
     "mediabunny": "^1.46.0"
   }
 }

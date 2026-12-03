@@ -1,23 +1,54 @@
 (function () {
   const copy = {
     en: {
-      title: 'Local video processing', intro: 'Decode, process, and export MP4 in your browser. Original files are not uploaded.', scope: 'For supported Gemini / Veo-style bottom-right watermarks. Video is re-encoded; audio is preserved when supported.', compare: 'Before / after', waiting: 'Waiting for video', original: 'Choose or drop media', result: 'Your result appears here after export', choose: 'Choose file', drop: 'Video is processed here; images return to the image tool. Short videos and 1080p MP4 usually work best.', automatic: 'Automatic processing', cleanup: 'Automatic watermark cleanup', cleanupText: 'Watermarks are detected after selection and cleaned locally during export.', detect: 'Detect', reset: 'Reset', export: 'Export clean video', download: 'Download', details: 'Video details', detection: 'Detection', note: 'Export re-encodes the video track and preserves the audio track when the MP4 codec is supported.'
+      title: 'Gemini video watermark remover',
+      intro: 'Remove supported Gemini or Veo marks from a saved clip. Your video stays on this device.',
+      choose: 'Choose a video',
+      drop: 'You can also drag a video here.',
+      formats: 'Short MP4 clips at 1080p work best.',
+      actions: 'Video actions',
+      preview: 'Video preview',
+      original: 'Original',
+      processed: 'Processed',
+      both: 'Side by side',
+      timeline: 'Video timeline',
+      detect: 'Check for a watermark',
+      replace: 'Choose another video',
+      export: 'Process video',
+      download: 'Download MP4',
+      details: 'File details',
+      note: 'The result is an MP4. Audio carries over when its format is compatible.',
+      imageLink: 'Working with pictures? Use the image tool'
     },
     zh: {
-      title: '视频本地处理', intro: '在浏览器内解码、处理并导出 MP4。原始文件不会上传。', scope: '适用于支持的 Gemini / Veo 风格右下角水印。视频会重新编码，支持时保留音频轨。', compare: '处理前后对比', waiting: '等待视频', original: '选择或拖入媒体文件', result: '导出完成后在此查看结果', choose: '选择文件', drop: '视频会在本页处理，图片会回到图片工具。短视频和 1080p MP4 通常有更好的浏览器兼容性。', automatic: '自动处理', cleanup: '自动水印清理', cleanupText: '选择视频后自动检测水印，并在导出时于本地完成处理。', detect: '检测', reset: '重置', export: '导出处理后的视频', download: '下载结果', details: '视频信息', detection: '检测结果', note: '导出会重新编码视频轨，并在支持时保留音频轨。'
+      title: 'Gemini 视频去水印',
+      intro: '处理已保存视频上的 Gemini 或 Veo 可见水印。视频留在这台设备上。',
+      choose: '选择视频',
+      drop: '也可以把视频拖到这里。',
+      formats: '较短的 1080p MP4 视频更容易处理。',
+      actions: '视频操作',
+      preview: '视频预览',
+      original: '原视频',
+      processed: '处理后',
+      both: '并排比较',
+      timeline: '播放进度',
+      detect: '检查水印',
+      replace: '更换视频',
+      export: '处理视频',
+      download: '下载 MP4',
+      details: '文件详情',
+      note: '处理结果为 MP4。原音轨格式兼容时会一并保留。',
+      imageLink: '要处理图片？打开图片工具'
     }
   };
-  function apply(language) {
-    const text = copy[language] || copy.en;
-    const set = (selector, value) => { const element = document.querySelector(selector); if (element) element.textContent = value; };
-    set('.video-brand + h1', text.title); set('.video-brand + h1 + p', text.intro);
-    const headerCopy = document.querySelector('.shell > header > p'); if (headerCopy) headerCopy.textContent = text.scope;
-    set('.workspace .panel-head > span:first-child', text.compare); set('#progressText', text.waiting); set('#originalEmpty', text.original); set('#processedEmpty', text.result);
-    set('#dropzone strong', text.choose); set('#dropzone .muted', text.drop); set('.side .panel-head', text.automatic);
-    set('#autoPresetSummary strong', text.cleanup); set('#autoPresetSummary span', text.cleanupText); set('#detectBtn', text.detect); set('#resetBtn', text.reset); set('#processBtn', text.export); set('#downloadBtn', text.download);
-    const heads = document.querySelectorAll('.side .panel > .panel-head'); if (heads[1]) heads[1].textContent = text.details; if (heads[2]) heads[2].textContent = text.detection;
-    set('.note', text.note);
-  }
-  document.addEventListener('clearframe-language-change', (event) => apply(event.detail.language));
-  document.addEventListener('DOMContentLoaded', () => setTimeout(() => apply(window.ClearFrameLanguage?.language || 'en'), 0));
+
+  document.addEventListener('clearframe-language-change', ({ detail: { language } }) => {
+    const strings = copy[language] || copy.en;
+    document.querySelectorAll('[data-video-copy]').forEach((element) => {
+      element.textContent = strings[element.dataset.videoCopy];
+    });
+    document.querySelectorAll('[data-video-aria]').forEach((element) => {
+      element.setAttribute('aria-label', strings[element.dataset.videoAria]);
+    });
+  });
 }());

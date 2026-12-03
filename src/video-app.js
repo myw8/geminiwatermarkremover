@@ -12,7 +12,6 @@ import {
     inspectGeminiVideoFile,
     removeGeminiVideoWatermark
 } from './video/videoExport.js';
-import { isReferenceGeminiVideoSize } from './video/videoWatermarkCatalog.js';
 import {
     getAutomaticVideoPresetConfig,
     getRelocatedReviewPresetConfig
@@ -31,6 +30,7 @@ import {
 import { createAllenkFdncnnOnnxRuntime } from './core/allenkFdncnnOnnxRuntime.js';
 
 const $ = (id) => document.getElementById(id);
+const canProcessVideo = 'VideoDecoder' in window && 'VideoEncoder' in window;
 const ALLENK_FDNCNN_WASM_PATHS = Object.freeze({
     mjs: './onnxruntime/ort-wasm-simd-threaded.js',
     wasm: './onnxruntime/ort-wasm-simd-threaded.wasm'
@@ -48,13 +48,24 @@ const state = {
     detection: null,
     running: false,
     jobId: 0,
-    syncingPlayback: false
+    syncingPlayback: false,
+    status: '',
+    progressLabel: '',
+    progress: 0,
+    videoView: null
 };
 
 const allenkFdncnnRuntimePromises = new Map();
 
 const els = {
     dropzone: $('dropzone'),
+    chooseVideoBtn: $('chooseVideoBtn'),
+    videoActions: $('videoActions'),
+    videoFilename: $('videoFilename'),
+    videoProgress: $('videoProgress'),
+    videoComparison: $('videoComparison'),
+    videoDetails: $('videoDetails'),
+    videoViewOptions: $('videoViewOptions'),
     fileInput: $('fileInput'),
     comparePlayer: $('comparePlayer'),
     afterBadge: $('afterBadge'),
@@ -63,8 +74,6 @@ const els = {
     timeLabel: $('timeLabel'),
     originalVideo: $('originalVideo'),
     processedVideo: $('processedVideo'),
-    originalEmpty: $('originalEmpty'),
-    processedEmpty: $('processedEmpty'),
     metadata: $('metadata'),
     detection: $('detection'),
     progressBar: $('progressBar'),
@@ -82,7 +91,6 @@ const els = {
     videoBitrateMbps: $('videoBitrateMbps'),
     sampleCount: $('sampleCount'),
     allowLowConfidence: $('allowLowConfidence'),
-    autoPresetSummary: $('autoPresetSummary'),
     processBtn: $('processBtn'),
     detectBtn: $('detectBtn'),
     downloadBtn: $('downloadBtn'),
@@ -90,8 +98,14 @@ const els = {
     relocatedReviewPresetBtn: $('relocatedReviewPresetBtn')
 };
 
+function videoText(message) {
+    const [english, chinese] = message.split(' / ');
+    return window.ClearFrameLanguage?.language === 'zh' && chinese ? chinese : english;
+}
+
 function setStatus(message, tone = 'info') {
-    els.status.textContent = message || '';
+    state.status = message;
+    els.status.textContent = videoText(message);
     els.status.dataset.tone = tone;
 }
 
@@ -145,7 +159,7 @@ async function loadAllenkFdncnnRuntime(runtimeProfile = resolveAllenkFdncnnRunti
                         console.warn('WebGPU AI runtime skipped:', preflight.reason);
                         throw new Error(preflight.reason);
                     }
-                    setStatus('Preparing local processing...');
+                    setStatus('Preparing video processing… / 正在准备处理视频…');
                     const webgpuOrt = await import('onnxruntime-web/webgpu');
                     return await createAllenkFdncnnOnnxRuntime({
                         ort: webgpuOrt,
@@ -185,7 +199,7 @@ async function resolveExportDenoiseRuntime(denoiseBackend, runtimeProfile = reso
     if (denoiseBackend !== VIDEO_DENOISE_BACKENDS.ALLENK_FDNCNN_BROWSER_SPIKE) {
         return null;
     }
-    setStatus('Preparing the processing engine. The first run may take a moment...');
+    setStatus('Getting ready. The first run may take a moment. / 首次处理可能需要多等一会儿。');
     return loadAllenkFdncnnRuntime(runtimeProfile);
 }
 
@@ -222,8 +236,11 @@ function resolveDetectionAllenkFdncnnPadding(detection, runtimeProfile) {
 
 function setProgress(progress, label) {
     const pct = Number.isFinite(progress) ? Math.max(0, Math.min(100, Math.round(progress * 100))) : 0;
+    state.progress = progress;
+    state.progressLabel = label;
     els.progressBar.style.width = `${pct}%`;
-    els.progressText.textContent = label || `${pct}%`;
+    els.progressBar.parentElement.setAttribute('aria-valuenow', String(pct));
+    els.progressText.textContent = label ? videoText(label) : `${pct}%`;
 }
 
 function yieldToBrowserFrame() {
@@ -238,35 +255,23 @@ function yieldToBrowserFrame() {
 }
 
 function createDetectionProgressHandler(jobId, { start = 0, span = 1 } = {}) {
-    return ({ progress = 0, step = 'detect', sampledFrames = 0, sampleCount = 0 } = {}) => {
+    return ({ progress = 0, step = 'detect' } = {}) => {
         if (jobId !== state.jobId) return;
         const safeProgress = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0;
-        const labelByStep = {
-            metadata: 'Reading video / 读取视频',
-            sample: sampleCount > 0
-                ? `Sampling frames ${sampledFrames}/${sampleCount} / 抽帧 ${sampledFrames}/${sampleCount}`
-                : 'Sampling frames / 抽帧',
-            score: 'Matching watermark / 匹配水印',
-            done: 'Detection complete / 检测完成'
-        };
-        setProgress(start + safeProgress * span, labelByStep[step] || 'Detecting / 检测中');
-        if (step === 'sample') {
-            setStatus(sampleCount > 0
-                ? `Sampling frames to detect the watermark: ${sampledFrames}/${sampleCount} / 正在抽帧检测水印：${sampledFrames}/${sampleCount}`
-                : 'Sampling frames to detect the watermark... / 正在抽帧检测水印...');
-        } else if (step === 'score') {
-            setStatus('Matching watermark candidates. The page will remain responsive... / 正在匹配水印候选，页面会保持响应...');
-        }
+        const label = step === 'metadata'
+            ? 'Reading video / 正在读取视频'
+            : 'Looking for the watermark / 正在查找水印';
+        setProgress(start + safeProgress * span, label);
     };
 }
 
 function formatSeconds(value) {
-    if (!Number.isFinite(value)) return 'Unknown / 未知';
+    if (!Number.isFinite(value)) return videoText('Unknown / 未知');
     return `${value.toFixed(2)}s`;
 }
 
 function formatBitrate(value) {
-    if (!Number.isFinite(value)) return 'Unknown / 未知';
+    if (!Number.isFinite(value)) return videoText('Unknown / 未知');
     return `${(value / 1000 / 1000).toFixed(2)} Mbps`;
 }
 
@@ -280,11 +285,19 @@ function formatPlaybackTime(value) {
 
 function updateButtons() {
     const hasFile = Boolean(state.file);
-    els.detectBtn.disabled = !hasFile || state.running;
-    els.processBtn.disabled = !hasFile || state.running;
-    const canDownload = Boolean(state.processedUrl) && !state.running;
-    els.downloadBtn.setAttribute('aria-disabled', canDownload ? 'false' : 'true');
-    els.downloadBtn.tabIndex = canDownload ? 0 : -1;
+    const ready = Boolean(state.metadata) && canProcessVideo && !state.running;
+    const hasResult = Boolean(state.processedUrl);
+    els.dropzone.hidden = hasFile;
+    els.videoActions.hidden = !hasFile;
+    els.videoComparison.hidden = !state.originalUrl || !state.metadata;
+    els.videoDetails.hidden = !state.metadata;
+    els.videoProgress.hidden = !state.running;
+    els.videoFilename.textContent = state.file?.name || '';
+    els.detectBtn.disabled = !ready;
+    els.processBtn.disabled = !ready;
+    els.processBtn.hidden = hasResult;
+    els.downloadBtn.hidden = !hasResult;
+    els.downloadBtn.setAttribute('aria-disabled', hasResult && !state.running ? 'false' : 'true');
     els.resetBtn.disabled = state.running;
     updatePlaybackControls();
 }
@@ -298,11 +311,13 @@ function hasPlayableProcessed() {
 }
 
 function updatePlaybackControls() {
-    const canPlay = Boolean(state.originalUrl);
+    const canPlay = hasPlayableOriginal();
     els.playPauseBtn.disabled = !canPlay;
     els.scrubber.disabled = !canPlay;
     els.playPauseBtn.dataset.playing = els.originalVideo.paused ? 'false' : 'true';
-    els.playPauseBtn.setAttribute('aria-label', els.originalVideo.paused ? '播放' : '暂停');
+    const playbackLabel = videoText(els.originalVideo.paused ? 'Play / 播放' : 'Pause / 暂停');
+    els.playPauseBtn.setAttribute('aria-label', playbackLabel);
+    els.playPauseBtn.textContent = playbackLabel;
 
     const duration = Number.isFinite(els.originalVideo.duration) ? els.originalVideo.duration : 0;
     const currentTime = Number.isFinite(els.originalVideo.currentTime) ? els.originalVideo.currentTime : 0;
@@ -316,8 +331,23 @@ function updatePlaybackControls() {
 
 function updateCompareMode() {
     const hasAfter = hasPlayableProcessed();
+    els.videoViewOptions.hidden = !hasAfter;
     els.afterBadge.hidden = !hasAfter;
-    els.processedEmpty.hidden = hasAfter;
+    if (!hasAfter) {
+        state.videoView = null;
+        els.comparePlayer.dataset.view = 'original';
+        return;
+    }
+    const defaultView = window.matchMedia('(max-width: 560px)').matches ? 'processed' : 'both';
+    setVideoView(state.videoView ?? defaultView);
+}
+
+function setVideoView(view) {
+    state.videoView = view;
+    els.comparePlayer.dataset.view = view;
+    els.videoViewOptions.querySelectorAll('button').forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.videoView === view));
+    });
 }
 
 function syncProcessedToOriginal({ force = false } = {}) {
@@ -347,7 +377,7 @@ async function playComparison() {
         }
     } catch (error) {
         console.warn('original video play failed:', error);
-        setStatus('浏览器阻止了播放，请再点一次播放按钮。', 'warn');
+        setStatus('Playback could not start. Press Play to try again. / 无法开始播放，请再次点按播放。', 'warn');
     } finally {
         updatePlaybackControls();
     }
@@ -376,64 +406,46 @@ function seekComparison(value) {
     updatePlaybackControls();
 }
 
-function renderAutoPresetSummary(preset = null) {
-    if (!els.autoPresetSummary) return;
-    if (!preset) {
-        els.autoPresetSummary.innerHTML = `
-            <strong>Automatic watermark cleanup</strong>
-            <span>Watermarks are detected after selection and cleaned locally during export.</span>
-        `;
-        return;
+function renderVideoDetails(container, rows) {
+    const list = document.createElement('dl');
+    for (const [label, value] of rows) {
+        const row = document.createElement('div');
+        const term = document.createElement('dt');
+        const detail = document.createElement('dd');
+        term.textContent = videoText(label);
+        detail.textContent = value;
+        row.append(term, detail);
+        list.append(row);
     }
-
-    els.autoPresetSummary.innerHTML = `
-        <strong>${preset.label}</strong>
-        <span>${preset.description}</span>
-    `;
+    container.replaceChildren(list);
 }
 
 function renderMetadata(metadata) {
     if (!metadata) {
-        els.metadata.innerHTML = '<p class="muted">Waiting for video / 等待载入视频</p>';
+        els.metadata.replaceChildren();
         return;
     }
-    const reference = isReferenceGeminiVideoSize(metadata.width, metadata.height);
-    els.metadata.innerHTML = `
-        <dl>
-            <div><dt>Dimensions <small>尺寸</small></dt><dd>${metadata.width} x ${metadata.height}</dd></div>
-            <div><dt>Duration <small>时长</small></dt><dd>${formatSeconds(metadata.duration)}</dd></div>
-            <div><dt>Frame rate <small>帧率</small></dt><dd>${metadata.frameRate.toFixed(2)} fps</dd></div>
-            <div><dt>Video bitrate <small>视频码率</small></dt><dd>${formatBitrate(metadata.averageBitrate)}</dd></div>
-            <div><dt>Watermark profile <small>水印规格</small></dt><dd>${reference ? 'Confirmed 1920x1080 / 已确认 1920x1080' : 'Scale estimate, experimental / 比例推断，实验性'}</dd></div>
-        </dl>
-    `;
+    renderVideoDetails(els.metadata, [
+        ['Size / 尺寸', `${metadata.width} × ${metadata.height}`],
+        ['Duration / 时长', formatSeconds(metadata.duration)],
+        ['Frame rate / 帧率', `${metadata.frameRate.toFixed(2)} fps`],
+        ['Bitrate / 码率', formatBitrate(metadata.averageBitrate)]
+    ]);
 }
 
 function renderDetection(detection) {
     if (!detection) {
-        els.detection.innerHTML = '<p class="muted">Detect first, or export directly / 先检测或直接导出</p>';
+        els.detection.replaceChildren();
         return;
     }
 
-    const best = detection.summary?.best || {};
-    const bestLabel = detection.watermarkKind === 'veo-text'
-        ? (best.templateId || detection.template?.id || 'Veo text')
-        : (best.label || best.candidateId || detection.candidate?.label || 'unknown');
-    const bestScore = Number.isFinite(best.meanConfidence)
-        ? best.meanConfidence
-        : Number.isFinite(best.meanNcc)
-            ? best.meanNcc
-            : null;
-    els.detection.innerHTML = `
-        <dl>
-            <div><dt>Candidate <small>候选</small></dt><dd>${bestLabel}</dd></div>
-            <div><dt>Position <small>位置</small></dt><dd>${detection.position.x}, ${detection.position.y}</dd></div>
-            <div><dt>Size <small>大小</small></dt><dd>${detection.position.width} x ${detection.position.height}</dd></div>
-            <div><dt>Mean score <small>均值分数</small></dt><dd>${Number.isFinite(bestScore) ? bestScore.toFixed(3) : '-'}</dd></div>
-            <div><dt>Votes <small>投票</small></dt><dd>${best.votes || 0}/${detection.summary?.frameCount || 0}</dd></div>
-            <div><dt>Status <small>状态</small></dt><dd>${detection.isConfident ? 'Ready to export / 可导出' : 'Low confidence / 低置信'}</dd></div>
-        </dl>
-    `;
+    renderVideoDetails(els.detection, [
+        ['Watermark / 水印', videoText(detection.isConfident
+            ? 'Match found / 找到了水印'
+            : 'Uncertain match / 水印位置不确定')],
+        ['Position / 位置', `${detection.position.x}, ${detection.position.y}`],
+        ['Area / 区域', `${detection.position.width} × ${detection.position.height}`]
+    ]);
 }
 
 function cleanupUrls() {
@@ -444,13 +456,14 @@ function cleanupUrls() {
 }
 
 async function setFile(file) {
+    if (state.running) return;
     const fileKind = getDebugFileKind(file);
     if (fileKind === 'image') {
         await routeImageFile(file);
         return;
     }
     if (fileKind !== 'video') {
-        setStatus('请选择图片或视频文件。视频会在本页处理，图片会回到单图对比页。', 'warn');
+        setStatus('Choose a video such as MP4, MOV or WebM. / 请选择 MP4、MOV 或 WebM 等视频文件。', 'warn');
         return;
     }
 
@@ -459,7 +472,7 @@ async function setFile(file) {
     state.metadata = null;
     state.detection = null;
     state.processedUrl = null;
-    state.jobId++;
+    const jobId = ++state.jobId;
 
     state.originalUrl = URL.createObjectURL(file);
     els.originalVideo.src = state.originalUrl;
@@ -468,36 +481,40 @@ async function setFile(file) {
     els.processedVideo.load();
     els.downloadBtn.removeAttribute('href');
     els.downloadBtn.removeAttribute('download');
-    els.originalEmpty.hidden = true;
     updateCompareMode();
     renderMetadata(null);
     renderDetection(null);
-    setProgress(0, '准备就绪');
-    setStatus('正在读取视频元数据...');
+    els.videoDetails.open = false;
+    setProgress(0, 'Reading video / 正在读取视频');
+    setStatus('Reading video… / 正在读取视频…');
     updateButtons();
 
     try {
         const metadata = await inspectGeminiVideoFile(file);
+        if (jobId !== state.jobId) return;
         state.metadata = metadata;
         renderMetadata(metadata);
-        applyAutomaticPreset(null, metadata, { silent: true });
-        setStatus('Video loaded. Export when you are ready.');
+        applyAutomaticPreset(null, metadata);
+        setStatus(canProcessVideo
+            ? ''
+            : 'Video processing needs WebCodecs. Use a recent Chrome or Edge. / 视频处理需要 WebCodecs，请使用新版 Chrome 或 Edge。', canProcessVideo ? 'info' : 'error');
     } catch (error) {
+        if (jobId !== state.jobId) return;
         console.error(error);
-        setStatus(error.message || '读取视频失败', 'error');
+        setStatus('Could not open this video. Try a playable MP4. / 无法打开此视频，可以换一个能正常播放的 MP4。', 'error');
     } finally {
-        updateButtons();
+        if (jobId === state.jobId) updateButtons();
     }
 }
 
 async function routeImageFile(file) {
     try {
-        setStatus('Opening the image tool...');
+        setStatus('Opening the image tool… / 正在打开图片工具…');
         await saveDebugFileHandoff(file, 'image');
         window.location.assign('./dev-preview.html?fileHandoff=1');
     } catch (error) {
         console.error(error);
-        setStatus(error.message || 'Unable to open the image tool. Please choose the file again.', 'warn');
+        setStatus('Open the image tool to choose this file. / 请到图片工具中选择这张图片。', 'warn');
     }
 }
 
@@ -532,8 +549,8 @@ async function runDetection() {
     const jobId = ++state.jobId;
     state.running = true;
     updateButtons();
-    setProgress(0.05, '检测中');
-    setStatus('正在抽帧检测右下角水印...');
+    setProgress(0.05, 'Looking for the watermark / 正在查找水印');
+    setStatus('Looking for the watermark… / 正在查找水印…');
 
     try {
         await yieldToBrowserFrame();
@@ -548,17 +565,20 @@ async function runDetection() {
         state.detection = result.detection;
         renderMetadata(result.metadata);
         renderDetection(result.detection);
-        setProgress(1, result.detection.isConfident ? '检测完成' : '低置信');
-        const preset = applyAutomaticPreset(result.detection, result.metadata, { silent: true });
+        setProgress(1, 'Check complete / 检查完成');
+        const preset = applyAutomaticPreset(result.detection, result.metadata);
         if (preset.id === 'relocated-review') {
-            setStatus('Detection complete. Export when you are ready.', result.detection.isConfident ? 'success' : 'warn');
+            setStatus('Watermark found. You can process the video now. / 找到了水印，可以处理视频了。', 'success');
         } else {
-            setStatus(result.detection.isConfident ? 'Detection complete. Export when you are ready.' : 'Detection confidence is limited. You can still export a best-effort result.', result.detection.isConfident ? 'success' : 'warn');
+            setStatus(result.detection.isConfident
+                ? 'Watermark found. You can process the video now. / 找到了水印，可以处理视频了。'
+                : 'The watermark location is uncertain. You can still process the clip and check the result. / 水印位置不太确定，仍可以处理视频并查看效果。',
+                result.detection.isConfident ? 'success' : 'warn');
         }
     } catch (error) {
         console.error(error);
-        setStatus(error.message || '检测失败', 'error');
-        setProgress(0, '检测失败');
+        setStatus('Could not check this video for a watermark. / 无法检查这段视频的水印。', 'error');
+        setProgress(0);
     } finally {
         state.running = false;
         updateButtons();
@@ -570,14 +590,13 @@ async function runExport() {
     const jobId = ++state.jobId;
     state.running = true;
     updateButtons();
-    setProgress(0, '开始');
-    setStatus('正在本地逐帧处理，页面保持打开即可。');
+    setProgress(0, 'Preparing / 正在准备');
+    setStatus('Keep this tab open while the video is processed. / 处理期间请保持这个标签页打开。');
 
     try {
         let detectionPayload = state.detection ? { metadata: state.metadata, detection: state.detection } : null;
         if (!detectionPayload) {
-            setProgress(0.04, '检测中');
-            setStatus('正在检测水印候选...');
+            setProgress(0.04, 'Looking for the watermark / 正在查找水印');
             await yieldToBrowserFrame();
             const detected = await detectGeminiVideoWatermark(state.file, {
                 ...getDebugAlphaOptions(),
@@ -591,9 +610,9 @@ async function runExport() {
             renderMetadata(detected.metadata);
             renderDetection(detected.detection);
             detectionPayload = { metadata: detected.metadata, detection: detected.detection };
-            applyAutomaticPreset(detected.detection, detected.metadata, { silent: true });
+            applyAutomaticPreset(detected.detection, detected.metadata);
         } else {
-            applyAutomaticPreset(detectionPayload.detection, detectionPayload.metadata, { silent: true });
+            applyAutomaticPreset(detectionPayload.detection, detectionPayload.metadata);
         }
         applyDebugControlOverrides();
         const denoiseBackend = els.denoiseBackend.value || DEFAULT_DENOISE_BACKEND;
@@ -649,13 +668,11 @@ async function runExport() {
                     renderDetection(detection);
                 }
                 if (phase === 'detect') {
-                    setProgress(progress * 0.12, progress >= 1 ? '检测完成' : '检测中');
+                    setProgress(progress * 0.12, 'Looking for the watermark / 正在查找水印');
                 } else if (phase === 'export') {
                     const exportProgress = 0.12 + progress * 0.88;
-                    const frames = Number.isFinite(processedFrames) ? `${processedFrames} 帧` : '处理中';
-                    const aiNote = '';
-                    setProgress(exportProgress, `导出中 ${frames}`);
-                    setStatus(`正在导出视频，已处理 ${frames}${aiNote}。`);
+                    const pct = Math.round(exportProgress * 100);
+                    setProgress(exportProgress, `Processing ${pct}% / 正在处理 ${pct}%`);
                 }
             }
         });
@@ -665,51 +682,31 @@ async function runExport() {
         state.processedUrl = URL.createObjectURL(result.blob);
         els.processedVideo.src = state.processedUrl;
         els.processedVideo.load();
-        els.processedEmpty.hidden = true;
         updateCompareMode();
         syncProcessedToOriginal({ force: true });
         els.downloadBtn.href = state.processedUrl;
         els.downloadBtn.download = `${state.file.name.replace(/\.[^.]+$/, '')}_clearframe.mp4`;
-        setProgress(1, '完成');
-        const audioNote = result.audioCopied
-            ? `音频已保留：${result.audioCodec || 'unknown'}，${result.audioPacketCount || 0} packets。`
-            : `音频未保留：${result.audioSkipReason || 'unknown'}。`;
-        const cleanupNote = result.denoiseBackend === VIDEO_DENOISE_BACKENDS.ALLENK_FDNCNN_BROWSER_SPIKE
-            ? 'Local cleanup complete'
-            : 'Processing complete';
-        const aiNote = '';
-        setStatus(`${cleanupNote}，已处理 ${result.processedFrames} 帧。${audioNote}`, 'success');
+        setProgress(1, 'Done / 完成');
+        const checkWatermark = !detectionPayload.detection.isConfident;
+        const missingAudio = !result.audioCopied && result.audioSkipReason !== 'no-audio-track';
+        const english = [
+            'Video ready.',
+            checkWatermark && 'Check the watermark area.',
+            missingAudio && 'The MP4 has no audio.'
+        ].filter(Boolean).join(' ');
+        const chinese = [
+            '视频处理完成。',
+            checkWatermark && '建议先看一下水印区域。',
+            missingAudio && '导出的 MP4 没有音轨。'
+        ].filter(Boolean).join('');
+        setStatus(`${english} / ${chinese}`, 'success');
     } catch (error) {
         console.error(error);
-        setStatus(error.message || '导出失败', 'error');
+        setStatus('Could not process this video. A short H.264 MP4 may work. / 无法处理这段视频，可以试试较短的 H.264 MP4。', 'error');
     } finally {
         state.running = false;
         updateButtons();
     }
-}
-
-function reset() {
-    state.jobId++;
-    cleanupUrls();
-    state.file = null;
-    state.metadata = null;
-    state.detection = null;
-    state.running = false;
-    els.fileInput.value = '';
-    els.originalVideo.removeAttribute('src');
-    els.originalVideo.load();
-    els.processedVideo.removeAttribute('src');
-    els.processedVideo.load();
-    els.downloadBtn.removeAttribute('href');
-    els.downloadBtn.removeAttribute('download');
-    els.originalEmpty.hidden = false;
-    updateCompareMode();
-    renderMetadata(null);
-    renderDetection(null);
-    renderAutoPresetSummary(null);
-    setProgress(0, '等待视频');
-    setStatus('');
-    updateButtons();
 }
 
 function setNumberControl(input, value) {
@@ -743,15 +740,11 @@ function applyPresetToControls(preset) {
         ? String(preset.videoBitrateMbps)
         : '';
     els.allowLowConfidence.checked = preset.allowLowConfidence === true;
-    renderAutoPresetSummary(preset);
 }
 
-function applyAutomaticPreset(detection = state.detection, metadata = state.metadata, { silent = false } = {}) {
+function applyAutomaticPreset(detection, metadata) {
     const preset = getAutomaticVideoPresetConfig(detection, metadata);
     applyPresetToControls(preset);
-    if (!silent) {
-        setStatus(`已自动选择：${preset.label}。`, preset.allowLowConfidence ? 'warn' : 'success');
-    }
     return preset;
 }
 
@@ -795,33 +788,38 @@ function applyRelocatedReviewPreset() {
 }
 
 function setupEvents() {
-    els.dropzone.addEventListener('click', () => els.fileInput.click());
-    els.dropzone.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            els.fileInput.click();
-        }
-    });
+    const openPicker = () => els.fileInput.click();
+    els.chooseVideoBtn.addEventListener('click', openPicker);
+    els.resetBtn.addEventListener('click', openPicker);
     els.fileInput.addEventListener('change', (event) => {
-        const file = pickDebugUploadFile(event.target.files);
+        const file = pickDebugUploadFile(event.target.files) || event.target.files[0];
+        event.target.value = '';
         if (file) setFile(file);
     });
 
-    for (const eventName of ['dragenter', 'dragover']) {
-        els.dropzone.addEventListener(eventName, (event) => {
-            event.preventDefault();
-            els.dropzone.dataset.dragging = 'true';
-        });
-    }
-    for (const eventName of ['dragleave', 'drop']) {
-        els.dropzone.addEventListener(eventName, (event) => {
-            event.preventDefault();
-            els.dropzone.dataset.dragging = 'false';
-        });
-    }
-    els.dropzone.addEventListener('drop', (event) => {
-        const file = pickDebugUploadFile(event.dataTransfer?.files);
+    document.addEventListener('dragover', (event) => {
+        if (!event.dataTransfer.types.includes('Files')) return;
+        event.preventDefault();
+        if (!state.running) els.dropzone.dataset.dragging = 'true';
+    });
+    document.addEventListener('dragleave', (event) => {
+        if (event.relatedTarget === null) els.dropzone.dataset.dragging = 'false';
+    });
+    document.addEventListener('drop', (event) => {
+        if (!event.dataTransfer.files.length) return;
+        event.preventDefault();
+        els.dropzone.dataset.dragging = 'false';
+        if (state.running) return;
+        const file = pickDebugUploadFile(event.dataTransfer.files) || event.dataTransfer.files[0];
         if (file) setFile(file);
+    });
+
+    document.addEventListener('clearframe-language-change', () => {
+        setStatus(state.status, els.status.dataset.tone);
+        setProgress(state.progress, state.progressLabel);
+        updatePlaybackControls();
+        renderMetadata(state.metadata);
+        renderDetection(state.detection);
     });
 
     els.alphaGain.addEventListener('input', () => {
@@ -839,10 +837,12 @@ function setupEvents() {
     });
     els.detectBtn.addEventListener('click', runDetection);
     els.processBtn.addEventListener('click', runExport);
-    els.resetBtn.addEventListener('click', reset);
     els.relocatedReviewPresetBtn.addEventListener('click', applyRelocatedReviewPreset);
     els.downloadBtn.addEventListener('click', (event) => {
         if (!state.processedUrl || state.running) event.preventDefault();
+    });
+    els.videoViewOptions.addEventListener('click', (event) => {
+        if (event.target.dataset.videoView) setVideoView(event.target.dataset.videoView);
     });
     els.playPauseBtn.addEventListener('click', togglePlayback);
     els.scrubber.addEventListener('input', (event) => {
@@ -880,21 +880,21 @@ async function consumePendingVideoHandoff() {
         window.history.replaceState(null, '', window.location.pathname);
     } catch (error) {
         console.warn('video handoff unavailable:', error);
-        setStatus(error.message || '读取视频暂存失败，请重新选择文件。', 'warn');
+        setStatus('Could not open the file here. Choose the video again. / 无法打开刚才的视频，请在这里重新选择。', 'warn');
     }
 }
 
 async function init() {
     applyPresetToControls(getAutomaticVideoPresetConfig());
 
-    if (!('VideoDecoder' in window) || !('VideoEncoder' in window)) {
-        setStatus('当前浏览器缺少 WebCodecs，请使用新版 Chrome 或 Edge。', 'error');
+    if (!canProcessVideo) {
+        setStatus('Video processing needs WebCodecs. Open the video tool in a recent Chrome or Edge. / 视频处理需要 WebCodecs，请使用新版 Chrome 或 Edge 打开此工具。', 'error');
     }
 
     renderMetadata(null);
     renderDetection(null);
     updateCompareMode();
-    setProgress(0, '等待视频');
+    setProgress(0);
     setupEvents();
     updateButtons();
     await consumePendingVideoHandoff();

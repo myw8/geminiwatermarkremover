@@ -1,7 +1,151 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Gemini Watermark Remover for Images & Video | ClearFrame</title><meta name="description" content="Remove supported Gemini and Veo watermarks from images and video locally in your browser. No uploads, no account required."><meta name="keywords" content="Gemini watermark remover, remove Gemini watermark, Gemini image watermark remover, Gemini video watermark remover, Veo watermark remover"><meta name="author" content="ClearFrame"><meta name="robots" content="index, follow, max-image-preview:large"><link rel="canonical" href="https://geminiwatermarkclear.com/"><meta property="og:type" content="website"><meta property="og:site_name" content="ClearFrame"><meta property="og:title" content="ClearFrame | Gemini Watermark Remover"><meta property="og:description" content="Clean supported Gemini images and video locally in your browser. Your files stay on your device."><meta property="og:url" content="https://geminiwatermarkclear.com/"><meta property="og:image" content="https://geminiwatermarkclear.com/og-clearframe.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="ClearFrame | Gemini Watermark Remover"><meta name="twitter:description" content="Clean supported Gemini images and video locally in your browser."><meta name="twitter:image" content="https://geminiwatermarkclear.com/og-clearframe.png"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="site.css"><script src="site-language.js"></script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"ClearFrame","url":"https://geminiwatermarkclear.com/","description":"A browser-based tool for removing supported Gemini and Veo watermarks from images and video locally.","applicationCategory":"MultimediaApplication","operatingSystem":"Web browser","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script></head>
-<body><header class="topbar"><a class="brand" href="./" aria-label="ClearFrame home"><img src="favicon.svg" alt="" width="34" height="34"><span>ClearFrame</span></a><nav class="nav" aria-label="Primary navigation"><a href="#workspace" data-i18n="imageTool">Image tool</a><a href="#how-it-works" data-i18n="howItWorks">How it works</a><a href="video-preview.html" data-i18n="videoTool">Video tool</a><button class="language-toggle" type="button" data-language-toggle aria-label="Switch language">中文</button></nav></header>
-<main><section class="hero" id="workspace"><div class="hero-copy"><p class="kicker"><span class="pulse"></span> CLEARFRAME TOOLKIT</p><h1 data-i18n-html="heroTitle">Remove Gemini<br><em>watermarks locally.</em></h1><p class="hero-text" data-i18n="heroText">Drop in an image or video. ClearFrame processes supported Gemini and Veo watermarks in your browser, so your original files stay on your device.</p><div class="mode-switch" role="tablist" aria-label="Media type"><button class="mode-active" type="button">Image <span>图片</span></button><a href="video-preview.html" role="tab">Video <span>视频</span></a></div></div><img class="hero-art hero-art-left" src="hero-art-left.svg" alt=""><img class="hero-art hero-art-right" src="hero-art-right.svg" alt=""><section class="dropzone upload-workspace" id="uploadArea" aria-label="Upload an image or video"><div class="dropzone-inner"><div class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 14.5v2.25A2.25 2.25 0 0 0 6.25 19h11.5A2.25 2.25 0 0 0 20 16.75V14.5"/></svg></div><p class="upload-label">UPLOAD</p><h2 data-i18n="dropTitle">Drop a file here, or choose one</h2><p data-i18n="dropText">Images are processed here. Video opens the dedicated video tool.</p><button class="choose-button" type="button" data-i18n="chooseFile">Choose file</button><input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,video/*" multiple></div><div class="dropzone-note" data-i18n="dropNote">Image limit 20 MB · Your files never leave this device</div></section></section>
-<div id="statusMessage" class="status" role="status" aria-live="polite"></div><section id="singlePreview" class="preview-shell" style="display:none"><div class="preview-header"><div><p class="section-label">COMPARE</p><h2 data-i18n="result">Result</h2></div><div class="preview-meta"><span id="originalInfo"></span><span id="processedInfo" style="display:none"></span></div></div><div class="comparison-stage"><div id="comparisonContainer" class="comparison-container"><img id="originalImage" draggable="false" alt="Original image"><div id="processedOverlay" style="display:none"><img id="processedImage" draggable="false" alt="Processed image"></div><div id="sliderHandle" style="display:none"><span>↔</span></div><span class="tag tag-after" data-i18n="processed">Processed</span><span class="tag tag-before" data-i18n="original">Original</span></div></div><div class="preview-actions"><button id="copyBtn" class="action-primary" style="display:none" data-i18n="copyResult">Copy result</button><button id="downloadBtn" class="action-dark" style="display:none" data-i18n="download">Download</button><button id="resetBtn" class="action-quiet" data-i18n="chooseAnother">Choose another</button></div></section>
-<section id="multiPreview" class="batch-shell" style="display:none"><div class="preview-header"><div><p class="section-label">BATCH</p><h2 data-i18n="batchProcessing">Batch processing</h2><p id="progressText">Progress: 0/0</p></div><button id="batchResetBtn" class="action-quiet" data-i18n="chooseAnother">Choose another</button></div><div id="imageList" class="batch-list"></div></section><section class="how" id="how-it-works"><div><p class="section-label">HOW IT WORKS</p><h2 data-i18n="howTitle">As simple as a drop.</h2></div><div class="steps"><article><b>01</b><h3 data-i18n="step1Title">Choose media</h3><p data-i18n="step1Text">Drop in one image, a batch of images, or a video.</p></article><article><b>02</b><h3 data-i18n="step2Title">Process locally</h3><p data-i18n="step2Text">The engine analyzes watermark structure on your device.</p></article><article><b>03</b><h3 data-i18n="step3Title">Save your result</h3><p data-i18n="step3Text">Compare versions, then copy or download the result.</p></article></div></section></main>
-<footer><div class="footer-brand"><img src="favicon.svg" alt="" width="26" height="26"><span>ClearFrame</span></div><p data-i18n="footerText">Built for cleaner frames. Your files stay on your device.</p><div class="footer-links"><a href="video-preview.html" data-i18n="videoTool">Video tool</a><a href="privacy.html" data-i18n="privacy">Privacy</a><a href="https://github.com/myw8/geminiwatermarkremover" data-i18n="openSource">Open source</a></div></footer><div id="loadingOverlay" class="loading-overlay" style="display:none"><div class="loader"></div><p data-i18n="processing">Processing your file…</p></div><script src="app.js"></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Free Gemini Image Watermark Remover | ClearFrame</title>
+  <meta name="description" content="Remove the visible Gemini logo from photos you already saved. Process JPG, PNG, or WebP images in your browser and download full-size PNGs or a batch ZIP.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://geminiwatermarkclear.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ClearFrame">
+  <meta property="og:title" content="Free Gemini Image Watermark Remover | ClearFrame">
+  <meta property="og:description" content="Clean up the visible Gemini logo on saved images and download them at their original size.">
+  <meta property="og:url" content="https://geminiwatermarkclear.com/">
+  <meta property="og:image" content="https://geminiwatermarkclear.com/og-clearframe.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+  <script src="site-language.js" defer></script>
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"WebApplication","name":"ClearFrame","url":"https://geminiwatermarkclear.com/","description":"A browser tool for removing supported visible Gemini image watermarks.","applicationCategory":"MultimediaApplication","operatingSystem":"Web browser","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  </script>
+</head>
+<body class="image-home clearframe">
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="ClearFrame">
+      <img src="favicon.svg" alt="" width="34" height="34">
+      <span>ClearFrame</span>
+    </a>
+    <nav class="nav" aria-label="Primary navigation">
+      <a href="./" aria-current="page" data-i18n="imagesNav">Images</a>
+      <a href="/video-preview" data-i18n="videosNav">Video</a>
+      <button class="language-toggle" type="button" data-language-toggle aria-label="Switch to Chinese">中文</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="image-hero" id="workspace" aria-labelledby="hero-title">
+      <div class="image-intro">
+        <h1 id="hero-title" data-i18n="heroTitle">Gemini image watermark remover</h1>
+        <p data-i18n="heroText">Remove the star from saved Gemini images and keep their original size.</p>
+      </div>
+
+      <div class="image-workbench">
+        <div class="image-picker" id="uploadArea">
+          <div class="image-picker-actions">
+            <button class="choose-button" type="button" data-i18n="chooseFile">Choose images</button>
+            <button class="sample-button" id="trySampleBtn" type="button" data-i18n="trySample">Try a sample</button>
+          </div>
+          <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,video/*" hidden multiple>
+          <p class="drop-hint" data-i18n="dropTitle">Drop or paste images here.</p>
+          <p class="file-formats" data-i18n="dropNote">JPG, PNG, WebP · 20 MB per image</p>
+          <p class="image-privacy" data-i18n="localBatch">Choose one or several. Your files stay on this device.</p>
+        </div>
+
+        <figure class="sample-figure">
+          <div class="sample-compare" id="sampleCompare">
+            <img src="demo/gemini-before.webp" alt="Pale Gemini sparkle on a dark, textured surface" data-i18n-alt="sampleBefore" width="540" height="390">
+            <img class="sample-after" src="demo/gemini-after.webp" alt="The same textured surface after removing the sparkle" data-i18n-alt="sampleAfter" width="540" height="390">
+            <span class="sample-divider" aria-hidden="true"><span>↔</span></span>
+            <input id="sampleSlider" type="range" min="0" max="100" value="78" aria-label="Compare the original and processed sample" data-i18n-aria-label="sampleCompareLabel">
+          </div>
+          <div class="sample-labels">
+            <span data-i18n="sampleOriginal">With watermark</span>
+            <span data-i18n="sampleProcessed">After removal</span>
+          </div>
+          <figcaption data-i18n="sampleCaption">Drag the handle to compare the same spot before and after.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <div id="statusMessage" class="status" role="status" aria-live="polite"></div>
+    <section id="singlePreview" class="preview-shell" aria-labelledby="result-title" style="display:none">
+      <div class="preview-header">
+        <div>
+          <h2 id="result-title" tabindex="-1" data-i18n="result">Image preview</h2>
+          <div class="preview-meta">
+            <div id="originalInfo"></div>
+            <div id="processedInfo" aria-live="polite" style="display:none"></div>
+          </div>
+        </div>
+        <div class="preview-actions">
+          <button id="downloadBtn" class="action-primary" type="button" style="display:none" data-i18n="download">Download PNG</button>
+          <button id="copyBtn" class="action-quiet" type="button" style="display:none" data-i18n="copyResult">Copy result</button>
+          <button id="resetBtn" class="action-quiet" type="button" data-i18n="chooseAnother">Choose new images</button>
+        </div>
+      </div>
+      <div id="imageViewOptions" class="view-options" role="group" aria-label="Image preview" data-i18n-aria-label="result" hidden>
+        <button type="button" data-image-view="processed" data-i18n="processed">Result</button>
+        <button type="button" data-image-view="original" data-i18n="original">Original</button>
+        <button type="button" data-image-view="compare" data-i18n="compareView">Compare</button>
+      </div>
+      <div id="imageComparisonStage" class="comparison-stage" hidden>
+        <div id="comparisonContainer" class="comparison-container">
+          <img id="originalImage" draggable="false" alt="Original image" data-i18n-alt="original">
+          <div id="processedOverlay" style="display:none">
+            <img id="processedImage" draggable="false" alt="Processed image" data-i18n-alt="processed">
+          </div>
+          <div id="sliderHandle" aria-hidden="true" style="display:none"><span>↔</span></div>
+          <span class="tag tag-after" data-i18n="processed">Processed</span>
+          <span class="tag tag-before" data-i18n="original">Original</span>
+          <input id="comparisonSlider" type="range" min="0" max="100" value="50" aria-label="Compare original and processed image" data-i18n-aria-label="compareImages" hidden>
+        </div>
+      </div>
+    </section>
+
+    <section id="multiPreview" class="batch-shell" aria-labelledby="batch-title" style="display:none">
+      <div class="preview-header">
+        <div>
+          <h2 id="batch-title" data-i18n="batchProcessing">Batch processing</h2>
+          <p id="progressText" role="status"></p>
+        </div>
+        <div class="preview-actions">
+          <button id="batchDownloadBtn" class="action-primary" type="button" data-i18n="downloadZip" disabled>Download ZIP</button>
+          <button id="batchResetBtn" class="action-quiet" type="button" data-i18n="chooseAnother">Choose new images</button>
+        </div>
+      </div>
+      <div id="imageList" class="batch-list"></div>
+    </section>
+
+    <section class="image-guide" id="how-it-works" aria-labelledby="guide-title">
+      <h2 id="guide-title" data-i18n="howTitle">Removing a Gemini watermark</h2>
+      <div class="guide-copy">
+        <p data-i18n="step1Text">Open a downloaded Gemini image and check the bottom-right corner in the result. Save it as a PNG, or select several images to download a ZIP.</p>
+        <h3 data-i18n="newImagesTitle">Can I turn off the logo for new images?</h3>
+        <p data-i18n="newImagesText">In Gemini, look under Settings → Media watermark. If you can turn it off there, it applies to images you make from that point on.</p>
+        <p><a href="https://support.google.com/gemini/answer/17405358" data-i18n="googleHelp">See Google’s watermark settings</a></p>
+        <h3 data-i18n="watermarkScopeTitle">Which watermark does ClearFrame handle?</h3>
+        <p data-i18n="watermarkScopeText">ClearFrame works on supported visible Gemini logos. Some backgrounds may show a faint trace. You can still compare and save your result. Gemini uses a separate, invisible marker called SynthID.</p>
+        <p><a href="/video-preview" data-i18n="videoGuide">Remove a visible Gemini or Veo watermark from a video</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-brand"><img src="favicon.svg" alt="" width="26" height="26"><span>ClearFrame</span></div>
+    <div class="footer-links">
+      <a href="#how-it-works" data-i18n="howItWorks">Guide</a>
+      <a href="/privacy" data-i18n="privacy">Privacy</a>
+      <a href="https://github.com/myw8/geminiwatermarkremover" data-i18n="openSource">Open source</a>
+    </div>
+  </footer>
+  <div id="loadingOverlay" class="loading-overlay" style="display:none">
+    <div class="loader"></div>
+    <p data-i18n="processing">Processing your file…</p>
+  </div>
+  <script src="app.js" defer></script>
+</body>
+</html>
