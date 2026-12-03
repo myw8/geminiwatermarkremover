@@ -144,24 +144,45 @@ function renderReviewHtml(assignment) {
     const status = document.querySelector('[role="status"]');
     let decisions = loadDecisions();
     let currentIndex = Math.max(0, decisions.findIndex((item) => !isComplete(item)));
+    let saveNotice = '';
 
     function isComplete(decision) {
       return typeof decision.outputClean === 'boolean' && typeof decision.contentDamage === 'boolean';
     }
 
     function loadDecisions() {
+      let snapshot = history.state?.[storageKey];
       try {
-        const saved = JSON.parse(localStorage.getItem(storageKey));
-        if (!Array.isArray(saved)) return assignment.decisions.map((item) => ({ ...item }));
-        const byId = new Map(saved.map((item) => [item.blindId, item]));
-        return assignment.decisions.map((item) => ({ ...item, ...(byId.get(item.blindId) || {}) }));
+        const stored = JSON.parse(localStorage.getItem(storageKey));
+        if (!snapshot || stored?.savedAt >= snapshot.savedAt) snapshot = stored;
       } catch {
-        return assignment.decisions.map((item) => ({ ...item }));
+        // A file URL can have restricted or unavailable browser storage.
       }
+      const saved = Array.isArray(snapshot) ? snapshot : snapshot?.decisions;
+      if (!Array.isArray(saved)) return assignment.decisions.map((item) => ({ ...item }));
+      const byId = new Map(saved
+        .filter((item) => typeof item?.blindId === 'string')
+        .map((item) => [item.blindId, item]));
+      return assignment.decisions.map((item) => ({ ...item, ...(byId.get(item.blindId) || {}) }));
     }
 
     function save() {
-      localStorage.setItem(storageKey, JSON.stringify(decisions));
+      const snapshot = { savedAt: Date.now(), decisions };
+      let savedInTab = false;
+      if (location.protocol === 'file:') {
+        try {
+          history.replaceState({ [storageKey]: snapshot }, '');
+          savedInTab = true;
+        } catch {
+          // Continue with local storage if the browser declines the history update.
+        }
+      }
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(snapshot));
+        saveNotice = '进度已保存到本机浏览器。';
+      } catch {
+        saveNotice = savedInTab ? '进度已保存在当前标签页，可导出备份。' : '无法自动保存进度，请导出备份。';
+      }
     }
 
     function selectedKind(decision) {
@@ -187,7 +208,7 @@ function renderReviewHtml(assignment) {
       }
       document.querySelector('[data-action="previous"]').disabled = currentIndex === 0;
       document.querySelector('[data-action="next"]').disabled = currentIndex === decisions.length - 1;
-      status.textContent = completed === decisions.length ? '全部完成，可以冻结并导出。' : '状态已自动保存在本机浏览器。';
+      status.textContent = completed === decisions.length ? '全部完成，可以冻结并导出。' : saveNotice;
     }
 
     function applyDecision(kind) {
@@ -229,7 +250,11 @@ function renderReviewHtml(assignment) {
     document.querySelector('[data-action="next"]').addEventListener('click', () => { currentIndex = Math.min(decisions.length - 1, currentIndex + 1); render(); });
     document.querySelector('[data-action="export"]').addEventListener('click', () => exportReview(false));
     document.querySelector('[data-action="freeze"]').addEventListener('click', () => exportReview(true));
-    notes.addEventListener('input', () => { decisions[currentIndex].notes = notes.value; save(); });
+    notes.addEventListener('input', () => {
+      decisions[currentIndex].notes = notes.value;
+      save();
+      status.textContent = saveNotice;
+    });
     window.addEventListener('keydown', (event) => {
       if (event.target === notes) return;
       if (['1', '2', '3', '4'].includes(event.key)) applyDecision(['clean', 'residual', 'damage', 'uncertain'][Number(event.key) - 1]);

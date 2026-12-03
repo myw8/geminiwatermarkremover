@@ -61,6 +61,12 @@ test('offline review page persists blind decisions and exports a frozen complete
     await assertPageText(page, '[data-testid="progress"]', '1 / 2');
     await assertPageText(page, '[data-testid="current-id"]', 'B002');
 
+    await page.addInitScript(() => {
+        const getItem = Storage.prototype.getItem;
+        Storage.prototype.getItem = function (key) {
+            return key.startsWith('gwr-image-cleanliness-review:') ? null : getItem.call(this, key);
+        };
+    });
     await page.reload();
     await assertPageText(page, '[data-testid="progress"]', '1 / 2');
     await assertPageText(page, '[data-testid="current-id"]', 'B002');
@@ -96,9 +102,5 @@ test('offline review page persists blind decisions and exports a frozen complete
 });
 
 async function assertPageText(page, selector, expected) {
-    await page.waitForFunction(
-        ({ selector: target, expected: text }) =>
-            document.querySelector(target)?.textContent?.trim() === text,
-        { selector, expected }
-    );
+    assert.equal((await page.locator(selector).textContent()).trim(), expected, selector);
 }
