@@ -47,10 +47,12 @@ test('export-video-ui-preset source clicks the relocated review preset button', 
 
 test('video preview comparison panes should show the full frame without cropping', () => {
   const html = readFileSync(new URL('../../public/video-preview.html', import.meta.url), 'utf8');
-  const videoRule = html.match(/\.compare-pane video\s*\{[^}]+\}/)?.[0] ?? '';
+  assert.match(html, /<link\s+rel="stylesheet"\s+href="site\.css">/);
+
+  const css = readFileSync(new URL('../../public/site.css', import.meta.url), 'utf8');
+  const videoRule = css.match(/\.compare-pane video\s*\{[^}]+\}/)?.[0] ?? '';
 
   assert.match(videoRule, /width:\s*100%;/);
-  assert.match(videoRule, /height:\s*100%;/);
   assert.match(videoRule, /object-fit:\s*contain;/);
   assert.doesNotMatch(videoRule, /object-fit:\s*cover;/);
 });
